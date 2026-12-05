@@ -27,7 +27,7 @@ A row is ✅ only when its tests pass and the master §15 definition of done is 
 
 | # | Part | Priority | Status | Branch | Tests | AI cost measured | Approvals | Known gaps |
 |---|---|---|---|---|---|---|---|---|
-| 03 | Recipe data model | P0 | ⬜ | | | | | |
+| 03 | Recipe data model | P0 | ✅ | `v2/03-data-model` | Vitest 325/325 (was 252; new: units normalization, v2 schema and upgrade, per-step amounts, DB persistence and migrations); e2e 35 passed + 1 skipped by design (new divided-ingredient Cook Mode journey, mobile + desktop, axe) | $0 | Plan 2026-12-05 (schema + Cook Mode slice) | Extraction doesn't fill `portions` yet (part 05), so the Cook Mode display is shown only with a synthetic recipe served in fixtures mode. No server-side user versions until accounts (10). Production DB not inspected; migrations tested on simulated old shapes and a copy of the local DB |
 | 04 | Evaluation framework | P0 | ⬜ | | | | | |
 | 05 | Evidence-backed extraction | P0 | ⬜ | | | | | |
 | 06 | Handling incomplete recipes | P0 | ⬜ | | | | | |
@@ -88,3 +88,5 @@ A row is ✅ only when its tests pass and the master §15 definition of done is 
 | 2026-12-05 | F2 plan approved: keep `lib/` as the root, move code part by part, ESLint dependency rules, no source moves | User |
 | 2026-12-05 | PR #4 (F2) reviewed and merged by Claude at the owner's request (`/v2-next`); decision 0004 accepted | User |
 | 2026-12-05 | F3 plan approved: Mermaid diagrams and spec tables in `docs/architecture.md` §5, planned items marked, $0 | User |
+| 2026-12-05 | PR #5 (F3) reviewed and merged by Claude at the owner's request (`/v2-next`) | User |
+| 2026-12-05 | Part 03 plan approved: schema v2 with per-step portions shown in Cook Mode (synthetic fixture until part 05), upgrade on read, numbered migrations, decision 0005, $0 | User |

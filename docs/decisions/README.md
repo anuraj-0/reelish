@@ -33,3 +33,4 @@ Cost, risk and what becomes easier or harder. What would make us revisit it.
 | [0002](0002-workflow-orchestration.md) | Workflow orchestration: keep and harden the SQLite jobs worker | accepted | F1 |
 | [0003](0003-observability-and-evals.md) | Observability and evals: our own tables (OTel-compatible), Vitest eval runner | accepted | F1 |
 | [0004](0004-repository-layout.md) | Repository layout: adapt the brief's structure onto `lib/`, move code part by part, enforce with ESLint | accepted | F2 |
+| [0005](0005-recipe-representation.md) | Recipe representation: one validated JSON document, schema versions upgraded on read, numbered migrations | proposed | 03 |

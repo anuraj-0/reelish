@@ -1,7 +1,7 @@
 import "server-only";
 import { transaction, type Db } from "@/lib/db";
 import { redact } from "@/lib/log";
-import { Recipe } from "@/lib/recipe/schema";
+import { upgradeRecipe, type Recipe } from "@/lib/recipe/schema";
 import type { ParsedVideoUrl } from "@/lib/url";
 import { JobErrorCode, type JobStatus, type StageKey } from "./types";
 
@@ -185,20 +185,21 @@ export function toJobStatus(row: JobRow): JobStatus {
 // ---- Recipes --------------------------------------------------------------------------------
 
 export function saveRecipe(db: Db, recipe: Recipe, videoKey: string, now = Date.now()) {
-  db.prepare("INSERT INTO recipes (id, video_key, pipeline_version, data, created_at) VALUES (?, ?, ?, ?, ?)").run(
+  db.prepare("INSERT INTO recipes (id, video_key, pipeline_version, schema_version, data, created_at) VALUES (?, ?, ?, ?, ?, ?)").run(
     recipe.id,
     videoKey,
     recipe.extraction.pipelineVersion,
+    recipe.schemaVersion,
     JSON.stringify(recipe),
     now,
   );
 }
 
+/** Any stored version is returned as the current one; the stored row is never rewritten. */
 export function getStoredRecipe(db: Db, id: string): Recipe | null {
   const row = db.prepare("SELECT data FROM recipes WHERE id = ?").get(id) as { data: string } | undefined;
   if (!row) return null;
-  const parsed = Recipe.safeParse(JSON.parse(row.data));
-  return parsed.success ? parsed.data : null;
+  return upgradeRecipe(JSON.parse(row.data));
 }
 
 export function findRecipeIdForVideo(db: Db, videoKey: string): string | null {

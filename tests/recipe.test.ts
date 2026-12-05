@@ -1,11 +1,16 @@
-import { describe, expect, it } from "vitest";
-import { FIXTURE_RECIPES } from "@/lib/fixtures";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { resetEnvForTests } from "@/lib/env";
+import { FIXTURE_RECIPES, findFixtureByKey, getFixtureRecipe } from "@/lib/fixtures";
+import { dividedButterSynthetic } from "@/lib/fixtures/divided-butter-synthetic";
 import { soupYoutube } from "@/lib/fixtures/soup-youtube";
 import { turkeyInstagram } from "@/lib/fixtures/turkey-instagram";
 import { applyEdits, EMPTY_EDITS, missingQuantityCount, revertQuantity, setQuantity } from "@/lib/recipe/edits";
 import { quantityLabel } from "@/lib/recipe/labels";
 import { parseQuantity } from "@/lib/recipe/quantity";
-import { Recipe } from "@/lib/recipe/schema";
+import { Recipe, upgradeRecipe } from "@/lib/recipe/schema";
+
+/** A step as version 1 stored it: everything but `portions`. */
+const withoutPortions = (st: object) => Object.fromEntries(Object.entries(st).filter(([k]) => k !== "portions"));
 
 function deepFreeze<T>(o: T): T {
   Object.freeze(o);
@@ -135,5 +140,111 @@ describe("applyEdits", () => {
   it("keeps step ingredients in the step's own order", () => {
     const step = applyEdits(soupYoutube, EMPTY_EDITS).steps[0];
     expect(step.ingredients.map((i) => i.id)).toEqual(step.ingredientIds);
+  });
+});
+
+describe("Schema v2: ingredients divided between steps", () => {
+  it("accepts the synthetic divided-ingredient recipe", () => {
+    const result = Recipe.safeParse(dividedButterSynthetic);
+    expect(result.success, JSON.stringify(result.error?.issues, null, 2)).toBe(true);
+  });
+
+  it("rejects a portion for an ingredient the step doesn't use", () => {
+    const bad = structuredClone(dividedButterSynthetic);
+    bad.steps[1].portions.push({ ingredientId: "beans", quantity: { raw: "10 g", amount: 10, amountMax: null, unit: "g" } });
+    expect(Recipe.safeParse(bad).success).toBe(false);
+  });
+
+  it("rejects two portions for the same ingredient in one step", () => {
+    const bad = structuredClone(dividedButterSynthetic);
+    bad.steps[0].portions.push(bad.steps[0].portions[0]);
+    expect(Recipe.safeParse(bad).success).toBe(false);
+  });
+
+  it("rejects a version 1 recipe as the current version", () => {
+    expect(Recipe.safeParse(toV1(soupYoutube)).success).toBe(false);
+  });
+});
+
+/** The soup as it was stored before part 03: version 1, steps without portions. */
+function toV1(r: Recipe) {
+  return { ...structuredClone(r), schemaVersion: 1, steps: r.steps.map(withoutPortions) };
+}
+
+describe("upgradeRecipe", () => {
+  it("reads a version 1 recipe as version 2 with no portions, changing nothing else", () => {
+    const v1 = deepFreeze(toV1(soupYoutube));
+    const up = upgradeRecipe(v1)!;
+    expect(up.schemaVersion).toBe(2);
+    expect(up.steps.every((s) => s.portions.length === 0)).toBe(true);
+    expect({ ...up, schemaVersion: 1, steps: up.steps.map(withoutPortions) }).toEqual(v1);
+  });
+
+  it("returns version 2 recipes as they are", () => {
+    expect(upgradeRecipe(dividedButterSynthetic)).toEqual(dividedButterSynthetic);
+  });
+
+  it.each([
+    ["unknown version", { ...soupYoutube, schemaVersion: 3 }],
+    ["broken recipe", { ...toV1(soupYoutube), title: "" }],
+    ["not a recipe", "hello"],
+  ])("returns null for a %s", (_name, data) => {
+    expect(upgradeRecipe(data)).toBeNull();
+  });
+});
+
+describe("Per-step amounts (applyEdits)", () => {
+  const recipe = deepFreeze(structuredClone(dividedButterSynthetic));
+  const butterIn = (view: ReturnType<typeof applyEdits>, step: number) => view.steps[step].ingredients.find((i) => i.id === "butter")!;
+
+  it("shows the extracted portion when nothing is edited", () => {
+    const view = applyEdits(recipe, EMPTY_EDITS);
+    expect(butterIn(view, 0)).toMatchObject({ divided: true, stepQuantity: { raw: "20 g", amount: 20 } });
+    expect(view.steps[0].ingredients.find((i) => i.id === "beans")).toMatchObject({ divided: false, stepQuantity: null });
+  });
+
+  it("rescales the portion by the same fraction when the total is edited in the same unit", () => {
+    const view = applyEdits(recipe, setQuantity(EMPTY_EDITS, "butter", parseQuantity("60 g")!));
+    expect(butterIn(view, 0).stepQuantity).toEqual({ raw: "30 g", amount: 30, amountMax: null, unit: "g" });
+    expect(butterIn(view, 1).stepQuantity?.amount).toBe(30);
+  });
+
+  it("matches units by their normal form (grams and g)", () => {
+    const view = applyEdits(recipe, setQuantity(EMPTY_EDITS, "butter", parseQuantity("50 grams")!));
+    expect(butterIn(view, 0).stepQuantity?.amount).toBe(25);
+  });
+
+  it("doesn't guess when the edit is in another unit or has no number", () => {
+    for (const raw of ["3 tbsp", "a knob"]) {
+      const view = applyEdits(recipe, setQuantity(EMPTY_EDITS, "butter", parseQuantity(raw)!));
+      expect(butterIn(view, 0)).toMatchObject({ divided: true, stepQuantity: null });
+    }
+  });
+
+  it("never changes the original recipe", () => {
+    applyEdits(recipe, setQuantity(EMPTY_EDITS, "butter", parseQuantity("60 g")!));
+    expect(recipe.steps[0].portions[0].quantity.amount).toBe(20);
+  });
+});
+
+describe("Synthetic test recipes", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    resetEnvForTests();
+  });
+
+  it("are served in fixtures mode", () => {
+    vi.stubEnv("REELISH_PIPELINE", "fixtures");
+    resetEnvForTests();
+    expect(getFixtureRecipe(dividedButterSynthetic.id)).toBe(dividedButterSynthetic);
+    expect(findFixtureByKey("youtube:synthDivid0")).toBe(dividedButterSynthetic);
+  });
+
+  it("are never served on the live site", () => {
+    vi.stubEnv("REELISH_PIPELINE", "live");
+    resetEnvForTests();
+    expect(getFixtureRecipe(dividedButterSynthetic.id)).toBeUndefined();
+    expect(findFixtureByKey("youtube:synthDivid0")).toBeUndefined();
+    expect(getFixtureRecipe(soupYoutube.id)).toBe(soupYoutube);
   });
 });

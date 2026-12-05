@@ -10,7 +10,7 @@ How Reelish v2 is organised. It applies `docs/v2 instructions/architecture.md` (
 | 4. Migration plan, part by part | §4, §19 "Incremental migration plan" | F2 |
 | 5. Diagrams and specifications | §19 | F3 (first versions; each part updates what it changes) |
 
-Today's code is described in [current-state.md](current-state.md). The decisions behind this document are in [decisions/](decisions/README.md): 0001 (model layer), 0002 (workflows), 0003 (observability and evals) and 0004 (repository layout).
+Today's code is described in [current-state.md](current-state.md). The decisions behind this document are in [decisions/](decisions/README.md): 0001 (model layer), 0002 (workflows), 0003 (observability and evals), 0004 (repository layout) and 0005 (recipe representation).
 
 ## 1. Principles in this repo
 
@@ -105,7 +105,7 @@ The brief (§4): "Adapt the following conceptual structure to the existing repos
 
 **Three rules for applying the structure:**
 
-1. **Inner layers only when they're needed.** A module gets `domain/`, `application/`, `infrastructure/` and `contracts/` subfolders only once it has more than one of those kinds of code. `lib/recipe` is all domain today, so it stays flat. The first module to split will be `lib/recipe`, in part 03 if that part adds recipe persistence.
+1. **Inner layers only when they're needed.** A module gets `domain/`, `application/`, `infrastructure/` and `contracts/` subfolders only once it has more than one of those kinds of code. `lib/recipe` is all domain today, so it stays flat. The first module to split will be `lib/recipe`, in part 10, when it adds owner-scoped recipe storage. Part 03 added only a column and an upgrade function (decision 0005).
 2. **The import workflow lives in the imports module, not in `ai/workflows/`.** Its job state is the only source of truth (decision 0002), and most of its stages are not AI: metadata, linked recipe, transcript, normalise. It calls AI tasks from `lib/ai/tasks/`. Only workflows that are mostly reasoning (recipe adaptation) go under `lib/ai/workflows/`.
 3. **Move a file only in a part that already changes it.** The migration plan (§4) says which part that is. No part moves code it doesn't otherwise touch.
 
@@ -131,14 +131,14 @@ Nothing moves in F2. Each row is done by the part that already touches that code
 
 | Part | Creates or moves | Notes |
 |---|---|---|
-| 03 Recipe data model | Extends `lib/recipe/schema.ts`. If it adds recipe persistence: split `lib/recipe` into `domain/` (today's files) and `infrastructure/` (moves `saveRecipe` and `getStoredRecipe` out of `lib/jobs/store.ts`), and narrow the domain lint rule to `lib/recipe/domain/**` | The UI imports `lib/recipe/*` in about 20 places (8 files); update those imports in the same PR |
+| 03 Recipe data model | **Done (2026-12-05).** Schema v2 and `upgradeRecipe` in `lib/recipe/schema.ts`; new `lib/recipe/units.ts`; numbered migrations in `lib/db`. No files moved: the split moved to part 10 (decision 0005) | — |
 | 04 Evaluation framework | `evals/` (datasets from `spike/truth` and `tests/fixtures/live`, scorers, runner) | Decision 0003 |
 | 05 Evidence-backed extraction | `lib/ai/gateway/` (AI SDK adoption, decision 0001; absorbs `lib/llm/openrouter.ts` and the call logic of `lib/pipeline/model.ts`). `lib/ai/tasks/recipe-extraction/` (prompt, `LlmRecipe` schema, version, typed input; replaces `prompt.ts` and makes `ig-prompt` a reviewable text). The provenance guard moves from `lib/pipeline/normalize.ts` to recipe domain code. | Point the lint gateway exception at `lib/ai/gateway/**` only once `lib/llm` is gone |
 | 06 Incomplete recipes | Domain code next to `lib/recipe/missing.ts`. `lib/pipeline/sufficiency.ts` moves to imports domain code if 06 changes it | A completeness AI task only if evals show the deterministic check fails |
 | 07 Validation engine | Deterministic validators in recipe domain code (absorbs `consistency.ts`). A semantic validator AI task in `lib/ai/tasks/recipe-validation/` only if needed (evaluator-optimizer, brief §5) | — |
 | 08 Import lifecycle | `lib/jobs` + `lib/pipeline` → `lib/imports/` (`domain/`: typed transitions; `application/`: start and status use cases, workflow; `infrastructure/`: store and worker loop). `lib/pipeline/errors.ts` → `lib/errors.ts`. Add `lib/imports/domain/**` to the domain lint rule | Decision 0002 hardening list |
 | 09 Observability and cost | Gateway policies (routing, fallback, budgets) in `lib/ai/gateway/`; `lib/budget.ts` moves there. `lib/telemetry/` if more than one file. Owner-only cost view in `app/` | Decision 0003 |
-| 10 Recipe library | `lib/cookbook/`. User identity (folder name decided in 10) | — |
+| 10 Recipe library | `lib/cookbook/`. User identity (folder name decided in 10). Split `lib/recipe` into `domain/` (today's files) and `infrastructure/` (moves `saveRecipe` and `getStoredRecipe` out of `lib/jobs/store.ts`); narrow the domain lint rule to `lib/recipe/domain/**` | Moved from 03. The UI imports `lib/recipe/*` in about 20 places (8 files); update those imports in the same PR |
 | 11 Recipe detail | UI only (`app/r`, `components/recipe`) | — |
 | 12 Cook Mode | `lib/cooking/` (session, timers). `lib/recipe/{cook,cues}.ts` move there if 12 changes them | — |
 | 13 Serving size scaling | `lib/adaptations/` (scaling domain service) | Deterministic, never model-generated |
@@ -449,13 +449,16 @@ stateDiagram-v2
 
 ### 5.7 Recipe and evidence domain model
 
-Today's model (`lib/recipe/schema.ts`, `schemaVersion: 1`), stored as one JSON blob in `recipes.data`. Part 03 owns changes, including versions and an original/edited split.
+Today's model (`lib/recipe/schema.ts`, `schemaVersion: 2` since part 03), stored as one validated JSON document in `recipes.data` (decision 0005).
+- Version 1 documents are upgraded on read by `upgradeRecipe` and never rewritten.
+- `recipes.schema_version` mirrors the version for queries.
+- Database changes are numbered migrations in `lib/db` (`schema_migrations`).
 
 ```mermaid
 classDiagram
   class Recipe {
     id
-    schemaVersion = 1
+    schemaVersion = 2
     title
     servings?
     prepTime? cookTime? totalTime?
@@ -493,6 +496,7 @@ classDiagram
     id
     text without amounts
     ingredientIds[]
+    portions[]
     duration? temperature? heat?
     doneCue?
     videoTimestampSec?
@@ -508,6 +512,10 @@ classDiagram
     description
     chosen: SourceKind
     alternatives[]
+  }
+  class Portion {
+    ingredientId
+    quantity = share used in this step
   }
   class Note {
     text
@@ -527,10 +535,52 @@ classDiagram
   Step *-- "1..*" Evidence
   Note *-- "1..*" Evidence
   Step ..> Ingredient : ingredientIds, checked
+  Step *-- "0..*" Portion
+  Portion ..> Ingredient : one of the step ingredientIds, checked
+  Portion *-- Quantity
   RecipeEdits ..> Recipe : overlay, never mutates
 ```
 
 `SourceKind` = `video_speech · video_on_screen_text · video_visual · caption · description · linked_recipe · model_estimate`. The UI collapses these into three labels (`lib/recipe/labels.ts`).
+
+**How §5.2's requirements are met:**
+- **Stable ids:** ingredient and step ids, checked for duplicates and dangling references. An edit, a portion or a later scaling refers to them.
+- **Ranges and fractions:** `amount` and `amountMax`, parsed from "½–1", "1 1/2" and "1½" by `parseQuantity`.
+- **Approximate amounts:** `isApproximate(raw)` in `lib/recipe/units.ts` ("about", "~", "a pinch", "to taste").
+- **Unknown amounts:** `quantityStatus: missing` with a null quantity.
+- **Count, mass and volume units:** `normalizeUnit` and `quantityKind` in `units.ts`.
+- **Optional ingredients, preparation and groups:** the ingredient fields `optional`, `preparation` and `group`.
+- **Ingredients used in several steps:** `step.ingredientIds`.
+- **Ingredients divided between stages:**
+  - `step.portions` holds the share each step uses; the ingredient keeps the total.
+  - `applyEdits` rescales a share deterministically when the user changes the total in the same unit. Otherwise it says "part of it" instead of guessing.
+  - Cook Mode shows "Use 20 g in this step".
+- **Typed, versioned schemas:** zod `Recipe` (v2) and `RecipeV1` (read only).
+
+**The §5.2 conceptual entities and where each lives.** Representation follows the query patterns (decision 0005).
+
+| Entity | Representation | Status |
+|---|---|---|
+| Recipe | `recipes` row + JSON document | exists (v2) |
+| RecipeSource | `recipe.source` in the document | exists |
+| SourceEvidence | `evidence[]` on ingredients, steps, times and notes | exists |
+| RecipeVersion | `schemaVersion` exists. Saved user versions (original vs edited) come in part 10, with accounts | planned (10) |
+| Ingredient, RecipeIngredient | `recipe.ingredients[]`. Recipe-scoped, so one shape covers both. A shared ingredient catalogue only if 19 or 23 need it | exists |
+| IngredientQuantity | `Quantity` (`raw`, `amount`, `amountMax`, `unit`) + `quantityStatus` | exists |
+| CookingStep | `recipe.steps[]` | exists |
+| StepIngredient | `step.ingredientIds` + `step.portions` | exists (v2) |
+| Equipment | Not stored yet. Part 26 adds it to the document when extraction or adaptation needs it | planned (26) |
+| CookingTimer | `step.duration` holds the recipe fact; running timers are session state | planned (12) |
+| RecipeAdaptation | Proposal records, never mutating the recipe (`proposed → approved/rejected → applied`) | planned (13, 15, 26) |
+| ImportJob | `jobs` table | exists |
+| ExtractionRun | `processing_runs` rows + `recipe.extraction` | exists |
+| ValidationIssue | Today, `gaps` and `conflicts` in the document. Typed issues come in part 07 | planned (07) |
+| UserRecipe | Today, edits overlay in localStorage (`RecipeEdits`). An owner-scoped table comes in part 10 | planned (10) |
+| Collection | Table (queried by owner) | planned (10) |
+| CookingSession | Table (resumable, per user) | planned (12) |
+| CookingOutcome | Table | planned (21) |
+| UserPreference | Table with provenance and confirmation | planned (20) |
+| RecipeNote | `recipe.notes[]` for the creator's notes. Personal notes come in part 10 or 21 | partly |
 
 ### 5.8 Model routing configuration
 
@@ -595,7 +645,7 @@ Each agent gets only the tools it needs. Tools are mockable for Level 4 evals.
 | Working memory | The prompt + SOURCE blocks for one call, built in `youtube.ts` / `instagram.ts` | A context builder per task in `lib/ai/context` (05, 16) |
 | Session memory | Cook Mode position and checked items in localStorage | Server-side cooking session (12) |
 | User preference memory | None | Explicit, confirmed preferences with provenance (20) |
-| Domain memory | `recipes` (JSON blob); edits in localStorage | Recipe versions, original vs edited (03, 10) |
+| Domain memory | `recipes` (versioned JSON document, v2; upgraded on read); edits in localStorage | Saved user versions, original vs edited (10) |
 | Semantic retrieval index | None | Derived index for search; never the source of truth (19) |
 | Cache (not memory) | `source_cache`: provider responses and AI answers with TTLs | Unchanged |
 
@@ -615,11 +665,11 @@ flowchart LR
     golden["evals/ datasets<br/>part 04"]:::planned
   end
   subgraph run["Runners"]
-    l1["L1 deterministic<br/>Vitest: 252 tests"]
+    l1["L1 deterministic<br/>Vitest: 325 tests"]
     replay["L2/L3 replay mode<br/>$0, every npm test (04)"]:::planned
     livemode["L2/L3 live mode<br/>owner approval each run (04)"]:::planned
     l4["L4 agent evals<br/>mocked tools (16)"]:::planned
-    e2e["UI journeys<br/>Playwright + axe: 34 tests, 1 skipped by design"]
+    e2e["UI journeys<br/>Playwright + axe: 36 tests, 1 skipped by design"]
   end
   truth --> golden
   live --> golden
@@ -715,5 +765,6 @@ Measure first; change only on evidence (brief §14).
 | [0002](decisions/0002-workflow-orchestration.md) | Keep and harden the SQLite jobs worker | Temporal; XState; Mastra/LangGraph/ADK workflows |
 | [0003](decisions/0003-observability-and-evals.md) | Our own tables, OTel-compatible; Vitest eval runner | Langfuse Cloud (deferred); Langfuse self-hosted; OTel SDK now; promptfoo; evalite |
 | [0004](decisions/0004-repository-layout.md) | Adapt the brief's layout onto `lib/`; move code part by part; ESLint rules | A `src/` move now; no enforcement; dependency-cruiser; eslint-plugin-boundaries |
+| [0005](decisions/0005-recipe-representation.md) | Recipe as one validated JSON document; versions upgraded on read; numbered migrations | Normalised recipe tables; a migration library (umzug, drizzle-kit, knex) |
 
 The v1 decisions D1–D10 are in [PLAN.md](PLAN.md).
