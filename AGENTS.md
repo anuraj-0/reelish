@@ -32,6 +32,8 @@ The owner approves every paid AI run (show the command and worst-case cost first
 - No framework adoption without a clear architectural justification.
 - No fabricated evaluation or benchmark results.
 
+Folder layout, dependency rules and which part moves which code: `docs/architecture.md` §3–§4 (decision 0004). The rules are enforced by `npm run lint`.
+
 The architecture should make simple things simple and complex capabilities possible.
 
 Prioritize reliability, modularity, correctness, observability, latency, cost efficiency and long-term maintainability over architectural novelty.

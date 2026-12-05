@@ -1,7 +1,7 @@
 # 0002: Workflow orchestration and durability
 
 - Date: 2026-12-05
-- Status: proposed (accepted when the owner merges the F1 PR)
+- Status: accepted (F1 PR #3 merged 2026-12-05)
 - Part: F1 (`architecture.md` §1, §6, §14)
 
 ## Context
