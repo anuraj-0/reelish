@@ -13,7 +13,7 @@ import { useRecipeState } from "@/hooks/use-recipe-state";
 import { useWakeLock, type WakeLockState } from "@/hooks/use-wake-lock";
 import { canSeek, formatTimestamp, PLATFORM_NAME, videoLink } from "@/lib/format";
 import { splitStepIngredients } from "@/lib/recipe/cook";
-import { applyEdits, type ViewIngredient } from "@/lib/recipe/edits";
+import { applyEdits, type ViewStepIngredient } from "@/lib/recipe/edits";
 import type { Recipe } from "@/lib/recipe/schema";
 import { cn } from "@/lib/utils";
 
@@ -166,7 +166,7 @@ export function CookMode({ recipe }: { recipe: Recipe }) {
   );
 }
 
-function IngredientList({ items, onEdit, className }: { items: ViewIngredient[]; onEdit: (id: string) => void; className?: string }) {
+function IngredientList({ items, onEdit, className }: { items: ViewStepIngredient[]; onEdit: (id: string) => void; className?: string }) {
   return (
     <ul className={cn("divide-y divide-foreground/20 border-2 border-foreground bg-card px-4", className)}>
       {items.map((ing) => (
@@ -175,6 +175,10 @@ function IngredientList({ items, onEdit, className }: { items: ViewIngredient[];
             <span className="font-medium">{ing.name}</span>
             {ing.preparation ? <span className="text-muted-foreground"> · {ing.preparation}</span> : null}
             <CreatorWording ingredient={ing} />
+            {/* Divided between steps: the button shows the total, this line what goes in now. */}
+            {ing.divided ? (
+              <span className="block font-semibold">{ing.stepQuantity ? `Use ${ing.stepQuantity.raw} in this step` : "Use part of it in this step"}</span>
+            ) : null}
           </span>
           <QuantityButton ingredient={ing} size="lg" onEdit={() => onEdit(ing.id)} />
         </li>

@@ -6,7 +6,7 @@ const q = (raw: string, amount: number | null, unit: string | null, amountMax: n
 
 export const pastaSaladInstagram: Recipe = {
   id: "ig-DWZqrugEacU",
-  schemaVersion: 1,
+  schemaVersion: 2,
   source: {
     platform: "instagram",
     videoId: "DWZqrugEacU",
@@ -36,11 +36,11 @@ export const pastaSaladInstagram: Recipe = {
     { id: "pepperoncini", name: "Pepperoncini", group: "The veg", quantity: q("⅛ cup", 0.125, "cup"), quantityStatus: "stated", preparation: "diced", optional: false, evidence: [cap("⅛ cup pepperoncini, diced")] },
   ],
   steps: [
-    { id: "s1", text: "Cook the pasta in well-salted boiling water.", ingredientIds: ["pasta"], duration: null, temperature: null, heat: null, doneCue: "al dente", videoTimestampSec: null, evidence: [cap("Cook pasta in well-salted boiling water until al dente.")] },
-    { id: "s2", text: "Drain, then toss the pasta with olive oil and parmesan.", ingredientIds: ["pasta", "olive-oil", "parmesan"], duration: null, temperature: null, heat: null, doneCue: null, videoTimestampSec: null, evidence: [cap("Drain, toss with olive oil and parm")] },
-    { id: "s3", text: "Air fry the pasta, tossing halfway through.", ingredientIds: ["pasta"], duration: { raw: "10–12 minutes", minMinutes: 10, maxMinutes: 12 }, temperature: { raw: "390°F", value: 390, unit: "F" }, heat: null, doneCue: "golden and crispy", videoTimestampSec: null, evidence: [cap("air fry at 390°F for 10–12 minutes, tossing halfway, until golden and crispy")] },
-    { id: "s4", text: "Whisk the yogurt, mustard, vinegar and salt together. Adjust to taste.", ingredientIds: ["yogurt", "mustard", "vinegar", "salt"], duration: null, temperature: null, heat: null, doneCue: null, videoTimestampSec: null, evidence: [cap("Whisk everything together and adjust to taste.")] },
-    { id: "s5", text: "Add the vegetables and dressing to a bowl, then toss in the crispy pasta. Serve straight away so the pasta stays crunchy.", ingredientIds: ["romaine", "cucumber", "tomatoes", "olives", "pepperoncini"], duration: null, temperature: null, heat: null, doneCue: null, videoTimestampSec: null, evidence: [cap("Add the veg and dressing to a bowl, toss in the crispy pasta and enjoy! … Serve immediately for max crunch.")] },
+    { id: "s1", text: "Cook the pasta in well-salted boiling water.", ingredientIds: ["pasta"], portions: [], duration: null, temperature: null, heat: null, doneCue: "al dente", videoTimestampSec: null, evidence: [cap("Cook pasta in well-salted boiling water until al dente.")] },
+    { id: "s2", text: "Drain, then toss the pasta with olive oil and parmesan.", ingredientIds: ["pasta", "olive-oil", "parmesan"], portions: [], duration: null, temperature: null, heat: null, doneCue: null, videoTimestampSec: null, evidence: [cap("Drain, toss with olive oil and parm")] },
+    { id: "s3", text: "Air fry the pasta, tossing halfway through.", ingredientIds: ["pasta"], portions: [], duration: { raw: "10–12 minutes", minMinutes: 10, maxMinutes: 12 }, temperature: { raw: "390°F", value: 390, unit: "F" }, heat: null, doneCue: "golden and crispy", videoTimestampSec: null, evidence: [cap("air fry at 390°F for 10–12 minutes, tossing halfway, until golden and crispy")] },
+    { id: "s4", text: "Whisk the yogurt, mustard, vinegar and salt together. Adjust to taste.", ingredientIds: ["yogurt", "mustard", "vinegar", "salt"], portions: [], duration: null, temperature: null, heat: null, doneCue: null, videoTimestampSec: null, evidence: [cap("Whisk everything together and adjust to taste.")] },
+    { id: "s5", text: "Add the vegetables and dressing to a bowl, then toss in the crispy pasta. Serve straight away so the pasta stays crunchy.", ingredientIds: ["romaine", "cucumber", "tomatoes", "olives", "pepperoncini"], portions: [], duration: null, temperature: null, heat: null, doneCue: null, videoTimestampSec: null, evidence: [cap("Add the veg and dressing to a bowl, toss in the crispy pasta and enjoy! … Serve immediately for max crunch.")] },
   ],
   notes: [
     { text: "The creator says they prefer it without air frying the pasta, so you can skip that step.", evidence: [cap("I actually like this salad wayyyy more without air frying the pasta")] },

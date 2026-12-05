@@ -262,6 +262,8 @@ export function normalizeRecipe(llm: LlmRecipe, input: NormalizeInput): Normaliz
       id: `s${i + 1}`,
       text: text || step.text,
       ingredientIds,
+      // The prompt doesn't ask for per-step amounts yet (part 05).
+      portions: [],
       duration,
       temperature,
       heat: step.heat,
@@ -312,7 +314,7 @@ export function normalizeRecipe(llm: LlmRecipe, input: NormalizeInput): Normaliz
 
   const recipe = Recipe.parse({
     id: input.recipeId,
-    schemaVersion: 1,
+    schemaVersion: 2,
     source: {
       platform: input.platform ?? "youtube",
       videoId: input.video.videoId,

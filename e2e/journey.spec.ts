@@ -380,3 +380,32 @@ test("hitting the server's own rate limit says so, not 'something went wrong'", 
   await page.getByRole("button", { name: "Get my recipe" }).click();
   await expect(page.getByRole("alert").first()).toHaveText(/started a lot of recipes/);
 });
+
+test("cook mode: an ingredient divided between steps shows this step's share, and follows the user's edit", async ({ page }) => {
+  // Synthetic test recipe (lib/fixtures/divided-butter-synthetic.ts), served only in fixtures mode.
+  await page.goto("/r/yt-synthDivid/cook");
+  await expect(page.getByText("Step 1 of 2", { exact: true })).toBeVisible();
+  const forStep = page.getByRole("region", { name: "For this step" });
+  const butter = forStep.getByRole("listitem").filter({ hasText: "Butter" });
+  await expect(butter).toContainText("Use 20 g in this step");
+  await expect(butter.getByRole("button", { name: /^Butter: 40 g,/ })).toBeVisible();
+  await expect(forStep.getByRole("listitem").filter({ hasText: "Green beans" })).not.toContainText("in this step");
+  await expectAccessible(page);
+  await shot(page, "17-cook-divided");
+
+  // Step 2 uses the rest. Its text doesn't name the butter, but it isn't tucked away as "Already added".
+  await next(page);
+  await expect(page.getByText("Step 2 of 2", { exact: true })).toBeVisible();
+  await expect(butter).toContainText("Use 20 g in this step");
+
+  // A new total moves the step's share with it; an amount we can't split says so instead of guessing.
+  await butter.getByRole("button", { name: /^Butter: 40 g/ }).click();
+  await page.getByRole("dialog").getByLabel("Your amount").fill("60 g");
+  await page.getByRole("dialog").getByRole("button", { name: "Save amount" }).click();
+  await expect(butter).toContainText("Use 30 g in this step");
+  await butter.getByRole("button", { name: /^Butter: 60 g/ }).click();
+  await page.getByRole("dialog").getByLabel("Your amount").fill("3 tbsp");
+  await page.getByRole("dialog").getByRole("button", { name: "Save amount" }).click();
+  await expect(butter).toContainText("Use part of it in this step");
+  await expectAccessible(page);
+});

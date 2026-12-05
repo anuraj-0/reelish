@@ -5,6 +5,7 @@ import { applyEdits, EMPTY_EDITS, setQuantity } from "@/lib/recipe/edits";
 import { isAmbiguousQuantity, parseQuantity } from "@/lib/recipe/quantity";
 import type { Recipe } from "@/lib/recipe/schema";
 import { isRepeatInterval } from "@/lib/recipe/time";
+import { dividedButterSynthetic } from "@/lib/fixtures/divided-butter-synthetic";
 import { soupYoutube } from "@/lib/fixtures/soup-youtube";
 
 describe("ambiguous quantities", () => {
@@ -54,7 +55,7 @@ describe("Cook Mode: ingredients for this step vs already added", () => {
   const recipe = (steps: [string, string[]][]): Recipe => ({
     ...soupYoutube,
     ingredients: ["butter", "flour", "milk", "salt"].map((id) => ({ id, name: id[0].toUpperCase() + id.slice(1), group: null, quantity: parseQuantity("1 cup"), quantityStatus: "stated" as const, preparation: null, optional: false, evidence: [{ source: "description" as const }] })),
-    steps: steps.map(([text, ingredientIds], i) => ({ id: `s${i}`, text, ingredientIds, duration: null, temperature: null, heat: null, doneCue: null, videoTimestampSec: null, evidence: [{ source: "description" as const }] })),
+    steps: steps.map(([text, ingredientIds], i) => ({ id: `s${i}`, text, ingredientIds, portions: [], duration: null, temperature: null, heat: null, doneCue: null, videoTimestampSec: null, evidence: [{ source: "description" as const }] })),
   });
   const ids = (xs: { id: string }[]) => xs.map((x) => x.id);
 
@@ -82,5 +83,15 @@ describe("Cook Mode: ingredients for this step vs already added", () => {
     const { now, earlier } = splitStepIngredients(view.steps, 1);
     expect([...now, ...earlier].map((i) => i.id).sort()).toEqual(["butter", "flour"]);
     expect(earlier.find((i) => i.id === "butter")?.displayQuantity?.raw).toBe("2 tbsp");
+  });
+});
+
+describe("divided ingredients", () => {
+  it("shows an ingredient used before when this step has its own portion, even if the text doesn't name it", () => {
+    const view = applyEdits(dividedButterSynthetic, EMPTY_EDITS);
+    expect(view.steps[1].text).not.toMatch(/butter/i);
+    const { now, earlier } = splitStepIngredients(view.steps, 1);
+    expect(now.map((i) => i.id)).toEqual(["butter", "garlic"]);
+    expect(earlier).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-import type { ViewIngredient, ViewStep } from "./edits";
+import type { ViewStep, ViewStepIngredient } from "./edits";
 import { stem } from "./preparation";
 
 /**
@@ -7,7 +7,8 @@ import { stem } from "./preparation";
  * 1. First used in this step: shown.
  * 2. Used before but named in this step's instruction ("Roll in sugar", "Garnish with parmesan"):
  *    shown, because the cook may need more of it now.
- * 3. Otherwise (used before, not named): "Already added", collapsed but one tap away.
+ * 3. Used before but divided, with a portion for this step ("the rest of the butter"): shown with that amount.
+ * 4. Otherwise (used before, not named): "Already added", collapsed but one tap away.
  */
 const GENERIC = new Set(["fresh", "freshly", "grated", "unsalted", "salted", "large", "small", "medium", "whole", "dry", "dried", "ground", "plain", "extra", "virgin", "chopped", "diced", "minced", "sliced", "optional"]);
 
@@ -21,13 +22,13 @@ export function namedIn(text: string, name: string): boolean {
     .some((w) => inText.has(norm(w)));
 }
 
-export function splitStepIngredients(steps: ViewStep[], index: number): { now: ViewIngredient[]; earlier: ViewIngredient[] } {
+export function splitStepIngredients(steps: ViewStep[], index: number): { now: ViewStepIngredient[]; earlier: ViewStepIngredient[] } {
   const usedBefore = new Set(steps.slice(0, index).flatMap((s) => s.ingredientIds));
   const step = steps[index];
-  const now: ViewIngredient[] = [];
-  const earlier: ViewIngredient[] = [];
+  const now: ViewStepIngredient[] = [];
+  const earlier: ViewStepIngredient[] = [];
   for (const ing of step?.ingredients ?? []) {
-    (usedBefore.has(ing.id) && !namedIn(step.text, ing.name) ? earlier : now).push(ing);
+    (usedBefore.has(ing.id) && !ing.divided && !namedIn(step.text, ing.name) ? earlier : now).push(ing);
   }
   return { now, earlier };
 }

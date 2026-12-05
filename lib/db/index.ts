@@ -74,12 +74,69 @@ CREATE TABLE IF NOT EXISTS source_cache (key TEXT PRIMARY KEY, data TEXT NOT NUL
 
 export type Db = DatabaseSync;
 
-/** Additive changes to existing databases. Each step checks before it alters. */
-function migrate(db: Db) {
-  const runCols = (db.prepare("PRAGMA table_info(processing_runs)").all() as { name: string }[]).map((c) => c.name);
-  // M3: Supadata credits, tracked separately from AI cost.
-  if (!runCols.includes("credits")) db.exec("ALTER TABLE processing_runs ADD COLUMN credits INTEGER");
-  if (!runCols.includes("worst_case_credits")) db.exec("ALTER TABLE processing_runs ADD COLUMN worst_case_credits INTEGER");
+const columns = (db: Db, table: string) => (db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name);
+const addColumn = (db: Db, table: string, column: string, type: string) => {
+  if (!columns(db, table).includes(column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+};
+const dropColumn = (db: Db, table: string, column: string) => {
+  if (columns(db, table).includes(column)) db.exec(`ALTER TABLE ${table} DROP COLUMN ${column}`);
+};
+
+type Migration = { id: number; name: string; up: (db: Db) => void; down: (db: Db) => void };
+
+/**
+ * Numbered changes to the tables above, applied once each and recorded in `schema_migrations`.
+ * Append only: never edit or renumber a migration that has shipped. `up` checks before it alters,
+ * because databases from before this table already have migration 1's columns.
+ */
+export const MIGRATIONS: readonly Migration[] = [
+  {
+    id: 1,
+    name: "processing_runs: Supadata credits (M3)",
+    up: (db) => {
+      addColumn(db, "processing_runs", "credits", "INTEGER");
+      addColumn(db, "processing_runs", "worst_case_credits", "INTEGER");
+    },
+    down: (db) => {
+      dropColumn(db, "processing_runs", "worst_case_credits");
+      dropColumn(db, "processing_runs", "credits");
+    },
+  },
+  {
+    id: 2,
+    name: "recipes: schema_version (part 03)",
+    // Filled from the version inside each stored recipe (all version 1 before part 03).
+    up: (db) => {
+      addColumn(db, "recipes", "schema_version", "INTEGER NOT NULL DEFAULT 1");
+      db.exec("UPDATE recipes SET schema_version = json_extract(data, '$.schemaVersion') WHERE json_valid(data) AND typeof(json_extract(data, '$.schemaVersion')) = 'integer'");
+    },
+    down: (db) => dropColumn(db, "recipes", "schema_version"),
+  },
+];
+
+/** Applies the migrations this database hasn't had. Safe when the web and the worker start together. */
+export function migrate(db: Db) {
+  db.exec("CREATE TABLE IF NOT EXISTS schema_migrations (id INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at INTEGER NOT NULL)");
+  for (const m of MIGRATIONS) {
+    transaction(db, () => {
+      // Checked inside the write lock, so two processes never apply the same migration.
+      if (db.prepare("SELECT 1 FROM schema_migrations WHERE id = ?").get(m.id)) return;
+      m.up(db);
+      db.prepare("INSERT INTO schema_migrations (id, name, applied_at) VALUES (?, ?, ?)").run(m.id, m.name, Date.now());
+    });
+  }
+}
+
+/** Reverts the newest applied migration. For tests and manual rollbacks; nothing calls it at runtime. */
+export function revertLastMigration(db: Db): number | null {
+  return transaction(db, () => {
+    const row = db.prepare("SELECT MAX(id) AS id FROM schema_migrations").get() as { id: number | null };
+    const m = MIGRATIONS.find((x) => x.id === row.id);
+    if (!m) return null;
+    m.down(db);
+    db.prepare("DELETE FROM schema_migrations WHERE id = ?").run(m.id);
+    return m.id;
+  });
 }
 
 export function openDb(file: string): Db {

@@ -1,7 +1,7 @@
 # Reelish: current state (v2 discovery)
 
 **As of:** 2026-12-05, commit `cd78625` on `main`. Written for v2 part 01 (master §3).
-**Living doc:** update it when a v2 part changes something described here.
+**Living doc:** update it when a v2 part changes something described here. Updated by part 03 (2026-12-05): migrations, recipe model, risk 7.
 
 Every claim below points to a file or a command that was run. Numbers come from recorded data only. Anything not measured says so.
 
@@ -71,7 +71,15 @@ SQLite, one file (`data/reelish.db` locally, `/var/lib/reelish/reelish.db` in pr
 | `processing_runs` | One row per external call | Provider, model, status (`reserved / ok / error / cached / skipped`), latency, tokens, `cost_usd`, `worst_case_usd`, Supadata `credits`. **This is the source of truth for spend** |
 | `source_cache` | Raw provider responses and AI answers | Keyed, with TTLs set by callers (video metadata 6 h, IG details 24 h, transcripts/visual 7 d, AI answers 7 d) |
 
-**Migrations:** the schema is `CREATE TABLE IF NOT EXISTS`, plus an additive `migrate()` that checks columns before `ALTER TABLE` (2 columns added in M3). There's no migration history table, no down-migrations, and no versioning beyond `recipes.pipeline_version` and `schemaVersion: 1` inside the JSON.
+**Migrations:** the base schema is `CREATE TABLE IF NOT EXISTS`.
+
+*Part 03:* changes since then are numbered migrations (`MIGRATIONS` in `lib/db/index.ts`).
+- They're recorded in `schema_migrations`, and each one has an `up` and a `down`.
+  - 1: M3's credit columns.
+  - 2: `recipes.schema_version`, filled from the JSON.
+- `up` checks before it alters, and runs under `BEGIN IMMEDIATE`.
+
+Before part 03 there was no history table and no down-migrations.
 
 **No user-owned data on the server.** There are no users. Recipes are shared by video: the same link gives the same recipe to everyone.
 
@@ -124,7 +132,7 @@ Cheapest path first: caption (1 credit) → linked recipe (free) → **determini
 
 ## 7. Recipe domain and UI state
 
-- **Model** (`lib/recipe/schema.ts`, `schemaVersion: 1`): source (platform, creator, thumbnail, linked URLs), title, servings, times, ingredients (`quantity` raw + parsed amount/range/unit, `quantityStatus: stated | suggested | missing`, evidence[]), steps (text without amounts, `ingredientIds`, duration, temperature, heat, doneCue, `videoTimestampSec`, evidence[]), notes, conflicts, gaps, extraction status (`complete | partial | not_a_recipe`).
+- **Model** (`lib/recipe/schema.ts`, `schemaVersion: 2` since part 03, which added `steps[].portions`, the share of a divided ingredient a step uses; v1 documents are upgraded on read by `upgradeRecipe`, never rewritten; decision 0005): source (platform, creator, thumbnail, linked URLs), title, servings, times, ingredients (`quantity` raw + parsed amount/range/unit, `quantityStatus: stated | suggested | missing`, evidence[]), steps (text without amounts, `ingredientIds`, duration, temperature, heat, doneCue, `videoTimestampSec`, evidence[]), notes, conflicts, gaps, extraction status (`complete | partial | not_a_recipe`).
 - **Evidence:** 7 internal source kinds. The UI collapses them into "From the creator", "Estimated", "Not provided" and "Added by you" (`lib/recipe/labels.ts`).
 - **Edits:** `RecipeEdits` overlay (quantities only) applied by `applyEdits` (D10). The original recipe is never mutated.
 - **Per-user state:** `hooks/use-recipe-state.ts` keeps edits, checked ingredients, Cook Mode step and finished flag in **localStorage** (`reelish:v1:recipe:<id>`), with an in-memory fallback when storage refuses writes. It isn't synced, backed up or shared between devices.
@@ -236,7 +244,7 @@ Findings only. Fixes belong to the parts named.
 4. **Output is JSON mode, not schema-constrained.** We rely on lenient zod coercion plus one repair call. That works today, but it's a reliability and cost risk at scale. *Parts 05 and 07.*
 5. **YouTube video claims can't be verified.** The guard can only check text sources, and video-attributed amounts are trusted. This is the main remaining trust gap. *Parts 05 and 07.*
 6. **Platform risk.** Instagram depends on an unofficial scraper (an accepted risk, not authorized) and an undocumented thumbnail URL. The free plan's 100 credits/month caps Instagram volume. *Part 17 and owner decisions.*
-7. **Schema evolution.** No migration history or down-migrations, and recipes are opaque JSON blobs, which makes library queries and search (19) awkward. *Parts 03 and 08.*
+7. **Schema evolution.** The recipe is a versioned JSON document, so library queries and search (19) need columns or a derived table next to it (decision 0005). *Part 03 added numbered, reversible migrations and schema versions; queries are parts 10 and 19.*
 8. **SQLite through experimental `node:sqlite`, on a small shared VPS.** Fine at this scale (measured memory is small). Single writer; the move beyond it is PostgreSQL behind `lib/db/` (D7). The disk is 83% full. *CP1 deploy decision.*
 9. **Prompt structure.** The Instagram prompt is built by string replacement on the YouTube prompt (tested, but fragile), and one prompt holds several responsibilities. *Parts 05 and F2.*
 10. **Observability gaps.** No alerting, no external uptime check, no product analytics events (§15 requires them for done features). *Parts 09 and 25.*
