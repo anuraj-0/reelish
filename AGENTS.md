@@ -7,3 +7,31 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Reelish v2 work
+
+v2 is built one part at a time from `docs/v2 instructions/` (start at `00-index.md`, track in `PROGRESS.md`).
+For each part, read S1–S6, the part file, and the `architecture.md` sections named in its header.
+`architecture.md` wins over S4 (master §7) where they conflict.
+The owner approves every paid AI run (show the command and worst-case cost first) and every production deploy.
+
+### Non-negotiable engineering rules (copied from `architecture.md` §20)
+
+- No direct model calls scattered throughout API handlers or UI components.
+- No important business state stored exclusively in conversation history.
+- No unbounded agent loops.
+- No autonomous agents for straightforward deterministic operations.
+- No unnecessary multi-agent orchestration.
+- No silent mutation of original recipes.
+- No model-generated numerical transformations when deterministic calculation is appropriate.
+- No unvalidated model output passed into critical application logic.
+- No direct unauthorized database access through agent tools.
+- No hardcoded provider dependency throughout business logic.
+- No speculative microservices.
+- No meaningless abstraction layers.
+- No framework adoption without a clear architectural justification.
+- No fabricated evaluation or benchmark results.
+
+The architecture should make simple things simple and complex capabilities possible.
+
+Prioritize reliability, modularity, correctness, observability, latency, cost efficiency and long-term maintainability over architectural novelty.

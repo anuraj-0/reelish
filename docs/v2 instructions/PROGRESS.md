@@ -1,0 +1,82 @@
+# Reelish v2 — Progress
+
+The living checklist that master §17 asks for. Update it at the end of every session.
+
+**Status:** ⬜ not started · 🟡 in progress · ✅ done · ⏸ blocked
+
+**Every session:** work on one row only. Read `00-index.md`, S1–S6, the part file, and the `architecture.md` sections in its header.
+A row is ✅ only when its tests pass and the master §15 definition of done is met. Paid AI runs and deploys need the owner's OK first.
+
+## Stage 0 — Setup
+
+| Step | What | Status | Notes |
+|---|---|---|---|
+| F0 | S4 decision note, architecture line in each part, rules in `AGENTS.md`, this file | ✅ | 2026-12-05 |
+
+## Stage 1 — Foundation (no feature code)
+
+| Step | What | Output | Status | Notes |
+|---|---|---|---|---|
+| 01 | Discovery and current state | `docs/current-state.md` and the other docs listed in master §3 | ⬜ | |
+| 02 | Competitive and technical research | `docs/competitive-research.md` | ⬜ | |
+| F1 | `architecture.md` §1: framework research and comparison | decision records in `docs/decisions/` | ⬜ | Adopt the smallest set; record why the others were rejected |
+| F2 | `architecture.md` §2–§4: principles, AI component terms, target folder layout | `docs/architecture.md`, plus a plan to move code part by part (no big-bang move) | ⬜ | §4: don't restructure working code just to match folder names |
+| F3 | `architecture.md` §19: first versions of the diagrams and specs | `docs/architecture.md` | ⬜ | Update them as each part lands |
+
+## Stage 2 — Parts
+
+| # | Part | Priority | Status | Branch | Tests | AI cost measured | Approvals | Known gaps |
+|---|---|---|---|---|---|---|---|---|
+| 03 | Recipe data model | P0 | ⬜ | | | | | |
+| 04 | Evaluation framework | P0 | ⬜ | | | | | |
+| 05 | Evidence-backed extraction | P0 | ⬜ | | | | | |
+| 06 | Handling incomplete recipes | P0 | ⬜ | | | | | |
+| 07 | Validation engine | P0 | ⬜ | | | | | |
+| 08 | Import lifecycle | P0 | ⬜ | | | | | |
+| 09 | Observability and cost | P0 | ⬜ | | | | | |
+| 10 | Recipe library | P0 | ⬜ | | | | | |
+| CP1 | **Checkpoint after P0:** full eval run, `architecture.md` §18 checks, fresh review, deploy decision | — | ⬜ | | | | | |
+| 11 | Recipe detail | — | ⬜ | | | | | |
+| 12 | Cook Mode | P1 | ⬜ | | | | | |
+| 13 | Serving size scaling | P1 | ⬜ | | | | | |
+| 14 | Unit conversion | P1 | ⬜ | | | | | |
+| 15 | Ingredient substitutions | P1 | ⬜ | | | | | |
+| 16 | Cooking assistant and safety | P1 | ⬜ | | | | | |
+| CP2 | **Checkpoint after P1:** full eval run (agent level 4 included), §18 checks, fresh review, deploy decision | — | ⬜ | | | | | |
+| 17 | Additional import sources | P2 | ⬜ | | | | | |
+| 18 | Recipe capture | P2 | ⬜ | | | | | |
+| 19 | Semantic search | P2 | ⬜ | | | | | |
+| 20 | Personal cooking profile | P2 | ⬜ | | | | | |
+| 21 | Cooking session completion | — | ⬜ | | | | | |
+| 22 | Ingredient-aware recommendations | P2 | ⬜ | | | | | |
+| 23 | Shopping lists | P2 | ⬜ | | | | | |
+| 24 | Recipe portability and export | P2 | ⬜ | | | | | |
+| 25 | Product analytics | — | ⬜ | | | | | |
+| 26 | Equipment adaptation | — | ⬜ | | | | | |
+| CP3 | **Checkpoint after P2:** full eval run, §18 checks, review, deploy decision | — | ⬜ | | | | | |
+| 27 | Meal planning | P3 | ⬜ | | | | | |
+| 28 | Hands-free cooking | P3 | ⬜ | | | | | |
+| 29 | Camera-assisted cooking | P3 | ⬜ | | | | | |
+| 30 | Monetization readiness | P3 | ⬜ | | | | | |
+| CP4 | **Final checkpoint:** full eval run, §18 checks, review, deploy decision | — | ⬜ | | | | | |
+
+## Steps for each part (master §14 plus the architecture checks)
+
+1. Plan first (plan mode): acceptance criteria, files to change, the `architecture.md` sections that apply, worst-case AI cost. The owner approves.
+2. Research only what this part needs. Add a decision record in `docs/decisions/` if a choice is made.
+3. Branch `v2/NN-name`.
+4. Build the smallest complete vertical slice, screen included.
+5. Run the part's own tests, `npm run check` and `npm run test:e2e`. Run evals if the part touches AI.
+6. Check master §15 (definition of done), `architecture.md` §20 (in `AGENTS.md`) and the part's analytics events.
+7. Report in the master §17 format. Update this file, the docs and the diagrams.
+8. Commit and open a PR. The owner reviews and merges. Deploy only with the owner's OK.
+
+## Session prompt
+
+> Build part NN of Reelish v2. Read `docs/v2 instructions/00-index.md`, `PROGRESS.md`, S1–S6, `NN-*.md` and the `architecture.md` sections listed in its header. Start in plan mode.
+
+## Decisions and approvals log
+
+| Date | Decision or approval | By |
+|---|---|---|
+| 2026-12-05 | Build every part one by one; follow `architecture.md` over S4, including all research | User |
