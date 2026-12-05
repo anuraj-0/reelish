@@ -21,7 +21,7 @@ A row is ✅ only when its tests pass and the master §15 definition of done is 
 | 02 | Competitive and technical research | `docs/competitive-research.md` | ✅ | 2026-12-05, branch `v2/02-research`. 10 named products + 6 newer ones profiled, 11 open-source projects/libraries assessed, technical notes for F1. Desk research only (no hands-on app tests); Reddit and Google Play weren't reachable; the only head-to-head test is vendor-run (Deglaze). 9/10 spot-checked claims confirmed, 1 corrected. $0 AI spend |
 | F1 | `architecture.md` §1: framework research and comparison | decision records in `docs/decisions/` | ✅ | 2026-12-05, branch `v2/f1-frameworks`. 0001: Vercel AI SDK 7 + OpenRouter provider behind our own gateway (adopted in part 05, not now); the SDK must never download URLs itself (spike found it fetches YouTube pages by default). 0002: keep and harden the SQLite worker (no Temporal/XState/framework workflows). 0003: our own tables, OTel-compatible; Vitest eval runner; Langfuse Cloud deferred (third-party data, owner approval). $0 spend; spike ran on a local mock |
 | F2 | `architecture.md` §2–§4: principles, AI component terms, target folder layout | `docs/architecture.md`, plus a plan to move code part by part (no big-bang move) | ✅ | 2026-12-05, branch `v2/f2-architecture`. `docs/architecture.md` §1–§4: principles applied to this repo, AI component inventory (1 model, 2 AI tasks, 1 workflow, 0 agents, 0 tools) with gaps per part, the layout map onto `lib/`, a move-by-part table for parts 03–30. Decision 0004. ESLint now enforces no cycles, provider SDKs only in the gateway, no gateway imports from UI/routes, and pure domain code; each rule shown to fail on a deliberate violation. No source files moved. $0 AI spend |
-| F3 | `architecture.md` §19: first versions of the diagrams and specs | `docs/architecture.md` | ⬜ | Update them as each part lands |
+| F3 | `architecture.md` §19: first versions of the diagrams and specs | `docs/architecture.md` | ✅ | 2026-12-05, branch `v2/f3-diagrams`. `docs/architecture.md` §5: all 16 §19 deliverables. 13 Mermaid diagrams (each rendered without errors in headless Chromium with mermaid 11.17.2) plus spec tables for routing, tools, memory, evals, security, observability and scaling. What exists is drawn solid; what's planned is dashed and names its part. Facts checked against the code. $0 AI spend |
 
 ## Stage 2 — Parts
 
@@ -68,7 +68,7 @@ A row is ✅ only when its tests pass and the master §15 definition of done is 
 4. Build the smallest complete vertical slice, screen included.
 5. Run the part's own tests, `npm run check` and `npm run test:e2e`. Run evals if the part touches AI.
 6. Check master §15 (definition of done), `architecture.md` §20 (in `AGENTS.md`) and the part's analytics events.
-7. Report in the master §17 format. Update this file, the docs and the diagrams.
+7. Report in the master §17 format. Update this file, the docs and the diagrams in `docs/architecture.md` §5 that the part changes (turn its "planned" boxes solid).
 8. Commit and open a PR. The owner reviews and merges. Deploy only with the owner's OK.
 
 ## Session prompt
@@ -86,3 +86,5 @@ A row is ✅ only when its tests pass and the master §15 definition of done is 
 | 2026-12-05 | PR #2 (part 02) reviewed and merged by Claude at the owner's request; F1 plan approved (decision records + a $0 mock-server spike) | User |
 | 2026-12-05 | PR #3 (F1) reviewed and merged by Claude at the owner's request (`/v2-next`); decisions 0001–0003 accepted | User |
 | 2026-12-05 | F2 plan approved: keep `lib/` as the root, move code part by part, ESLint dependency rules, no source moves | User |
+| 2026-12-05 | PR #4 (F2) reviewed and merged by Claude at the owner's request (`/v2-next`); decision 0004 accepted | User |
+| 2026-12-05 | F3 plan approved: Mermaid diagrams and spec tables in `docs/architecture.md` §5, planned items marked, $0 | User |

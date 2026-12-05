@@ -1,7 +1,7 @@
 # 0004: Repository layout and dependency rules
 
 - Date: 2026-12-05
-- Status: proposed (accepted when the owner merges the F2 PR)
+- Status: accepted (F2 PR #4 merged 2026-12-05)
 - Part: F2 (`architecture.md` §2–§4)
 
 ## Context
