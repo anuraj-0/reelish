@@ -24,3 +24,11 @@ What we chose and why. Why the others were rejected.
 ## Consequences
 Cost, risk and what becomes easier or harder. What would make us revisit it.
 ```
+
+## Index
+
+| # | Title | Status | Part |
+|---|---|---|---|
+| [0001](0001-model-and-agent-layer.md) | Model and agent layer: Vercel AI SDK + OpenRouter provider behind our own gateway | proposed | F1 |
+| [0002](0002-workflow-orchestration.md) | Workflow orchestration: keep and harden the SQLite jobs worker | proposed | F1 |
+| [0003](0003-observability-and-evals.md) | Observability and evals: our own tables (OTel-compatible), Vitest eval runner | proposed | F1 |
