@@ -17,7 +17,7 @@ A row is ✅ only when its tests pass and the master §15 definition of done is 
 
 | Step | What | Output | Status | Notes |
 |---|---|---|---|---|
-| 01 | Discovery and current state | `docs/current-state.md` and the other docs listed in master §3 | ⬜ | |
+| 01 | Discovery and current state | `docs/current-state.md` and the other docs listed in master §3 | ✅ | 2026-12-05, branch `v2/01-discovery`. `current-state.md` written in full; the other §3 docs are stubs naming the step that fills them; `docs/decisions/README.md` holds the record format. Baseline: lint and typecheck clean, 252/252 Vitest, e2e 33 passed + 1 skipped by design. $0 AI spend. Not inspected: the production server and its database |
 | 02 | Competitive and technical research | `docs/competitive-research.md` | ⬜ | |
 | F1 | `architecture.md` §1: framework research and comparison | decision records in `docs/decisions/` | ⬜ | Adopt the smallest set; record why the others were rejected |
 | F2 | `architecture.md` §2–§4: principles, AI component terms, target folder layout | `docs/architecture.md`, plus a plan to move code part by part (no big-bang move) | ⬜ | §4: don't restructure working code just to match folder names |
@@ -80,3 +80,4 @@ A row is ✅ only when its tests pass and the master §15 definition of done is 
 | Date | Decision or approval | By |
 |---|---|---|
 | 2026-12-05 | Build every part one by one; follow `architecture.md` over S4, including all research | User |
+| 2026-12-05 | Part 01 plan approved: docs only, no feature code, $0 AI cost; living docs other than `current-state.md` start as stubs | User |
