@@ -358,3 +358,25 @@ test("cook mode: a double tap moves one step; the screen-on control can be switc
   await expect(page.getByText("Step 1 of 9", { exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "For this step" }).getByRole("button", { name: /Butter, softened: 1 stick, Added by you/ })).toBeVisible();
 });
+
+test("checking off ingredients works even when the browser refuses to save", async ({ page }) => {
+  // Storage full, or a private mode that allows reads but not writes.
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("full", "QuotaExceededError");
+    };
+  });
+  await page.goto("/r/yt-VTR8vxBFGDY");
+  const first = page.getByRole("region", { name: "Ingredients" }).getByRole("checkbox").first();
+  await first.click();
+  await expect(first).toBeChecked();
+  await expect(page.getByText("1 of", { exact: false }).first()).toBeVisible();
+});
+
+test("hitting the server's own rate limit says so, not 'something went wrong'", async ({ page }) => {
+  await page.goto("/");
+  await page.route("**/api/jobs", (r) => r.fulfill({ status: 429, contentType: "text/html", body: "<html>429 Too Many Requests</html>" }));
+  await page.getByLabel("Video link").fill("https://www.youtube.com/shorts/VTR8vxBFGDY");
+  await page.getByRole("button", { name: "Get my recipe" }).click();
+  await expect(page.getByRole("alert").first()).toHaveText(/started a lot of recipes/);
+});

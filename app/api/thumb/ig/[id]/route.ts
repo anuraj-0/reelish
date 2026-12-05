@@ -21,6 +21,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/thumb/ig/[i
     const hop = await fetch(`https://www.instagram.com/p/${id}/media/?size=l`, { redirect: "manual", headers: HEADERS, signal });
     const location = hop.headers.get("location");
     const target = location ? new URL(location) : null;
+    await hop.body?.cancel(); // only the Location header is used; free the connection
     if (hop.status < 300 || hop.status >= 400 || target?.protocol !== "https:" || !IMAGE_HOST.test(target.hostname)) return notFound();
 
     const res = await fetch(target, { redirect: "error", headers: HEADERS, signal });

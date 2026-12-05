@@ -27,10 +27,12 @@ const memory = new Map<string, string>();
 const snapshots = new Map<string, { raw: string | null; value: StoredState }>();
 
 function readRaw(key: string): string | null {
+  // A write localStorage refused (full, or a private mode that allows reads only) is newer than what it holds.
+  if (memory.has(key)) return memory.get(key)!;
   try {
     return window.localStorage.getItem(key);
   } catch {
-    return memory.get(key) ?? null;
+    return null;
   }
 }
 
@@ -57,6 +59,7 @@ function write(recipeId: string, next: StoredState) {
   const raw = JSON.stringify(next);
   try {
     window.localStorage.setItem(key, raw);
+    memory.delete(key);
   } catch {
     memory.set(key, raw);
   }

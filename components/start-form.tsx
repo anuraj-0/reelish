@@ -61,7 +61,8 @@ export function StartForm({ featured, trust }: { featured: Example[]; trust: str
       // Already made: go straight to the recipe.
       if (res.ok && body.recipeId) return router.push(`/r/${body.recipeId}`);
       if (!res.ok || !body.jobId) {
-        setError(errorText(body.error));
+        // Nginx's own rate limit answers 429 without our error code.
+        setError(errorText(body.error ?? (res.status === 429 ? "rate_limited" : undefined)));
         setSubmitting(null);
         return;
       }
